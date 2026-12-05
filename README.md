@@ -4,6 +4,8 @@ Diseño de dos contadores con el método de síntesis de FSM síncronas del libr
 
 **Documento principal: [`Diseno_contadores_FSM.pdf`](Diseno_contadores_FSM.pdf)**, con el proceso de diseño completo y todos los gráficos (diagramas ASM, mapas de Karnaugh, esquemáticos y diagramas de tiempos).
 
+**Guía práctica: [`Guia_montaje_Deeds.pdf`](Guia_montaje_Deeds.pdf)**, paso a paso para dibujar los ASM en Deeds-FsM y montar los circuitos en Deeds-DcS (datos de System Properties, estados, lista de conexiones de cada puerta y secuencias de prueba).
+
 | Carpeta | Contenido |
 |---|---|
 | [`figuras/`](figuras) | Gráficos del documento en SVG (vectorial) y PNG. |

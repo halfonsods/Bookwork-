@@ -100,14 +100,17 @@ def FIGURE(name, maxw, maxh, caption=None):
 
 
 # ------------------------------------------------------------------ páginas
+FOOTER = ['Diseño de contadores como FSM · método del cap. 7 de "Introduction to Digital Systems Design" '
+          '(Donzellini et al.)']
+
+
 def on_page(c, doc):
     c.saveState()
     c.setFont('DV', 7.5)
     c.setFillColor(colors.HexColor('#777777'))
     w, h = doc.pagesize if hasattr(doc, 'pagesize') else A4
     pw, ph = c._pagesize
-    c.drawString(1.5 * cm, 1.0 * cm, 'Diseño de contadores como FSM · método del cap. 7 de '
-                 '"Introduction to Digital Systems Design" (Donzellini et al.)')
+    c.drawString(1.5 * cm, 1.0 * cm, FOOTER[0])
     c.drawRightString(pw - 1.5 * cm, 1.0 * cm, f'{doc.page}')
     c.restoreState()
 
