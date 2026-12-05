@@ -353,9 +353,9 @@ def build():
                      'AND-OR. Derecha: registro de estados con 3 flip-flops D (Net), reset asíncrono RSTN y '
                      'realimentación del estado. Un punto indica conexión; los cruces sin punto no están conectados.',
                      notes=['Componentes: 3 × Flip-flop D (Net), 2 × NOT, 16 × AND (7 de 2 entradas, 4 de 3, 3 de 4 y '
-                            '2 de 5), 3 × OR de 4 entradas, 3 × OR de 2 entradas; entradas EN, DIR, CLK y RSTN; salidas '
-                            'Q2, Q1, Q0 y TC. Si tu biblioteca de Deeds no tiene puertas AND de 5 entradas, usa '
-                            'TC = EN·X0·(DIR·X2·X1 + ~DIR·~X2·~X1).'])
+                            '2 de 5), 3 × OR de 4 entradas y 3 × OR de 2 entradas; entradas EN, DIR, CLK y RSTN; '
+                            'salidas Q2, Q1, Q0 y TC. Los identificadores en morado (A1 … A16, OR1 … OR6, NOT1, NOT2) '
+                            'son los de la lista de conexiones de <i>Guia_montaje_Deeds.pdf</i>.'])
 
     sim1 = [P('El diagrama de tiempos siguiente es la respuesta esperada del circuito a la secuencia de prueba. '
                    'Se calculó simulando las ecuaciones de puertas (script <i>verificacion/verificar.py</i>), que '
@@ -495,12 +495,12 @@ def build():
                      'Esquemático del contador 2: red de conteo Ck (AND-OR), validación BCD y señal LV, selección '
                      'carga/conteo por bit, bit de TC (iX4) y registro de estados con 5 flip-flops D (Pet). '
                      'Un punto indica conexión; los cruces sin punto no están conectados.',
-                     notes=['Componentes: 5 × Flip-flop D (Pet); 3 × NOT (DIR, LV, RST); 25 × AND (red de conteo 14, '
-                            'selección 8, LV 1, iX4 2); 1 × NAND; 1 × NOR de 4 entradas; OR: 1 de 4, 2 de 5 y 6 de 2 '
-                            'entradas. El término ~DIR·X3·~X0 es común a C2 y C1: en el esquema se dibuja dos veces por '
-                            'claridad; la guía de montaje lo comparte (puerta A8), con lo que quedan 24 AND. Si tu biblioteca no tiene puertas de 5 entradas, '
-                            'encadena una de 4 y una de 2. Las selecciones también pueden hacerse con 4 × '
-                            '"Multiplexer 2->1" con selector LV.'])
+                     notes=['Componentes: 5 × Flip-flop D (Pet); 3 × NOT (DIR, RST, LV); 24 × AND (10 de 2 entradas, 9 de 3, '
+                            '4 de 4 y 1 de 5); 1 × NAND de 2; 1 × NOR de 4; OR: 6 de 2, 1 de 4 y 2 de 5 entradas. '
+                            'Los identificadores en morado (A1 … A24, OR1 … OR9, NAND1, NOR1, NOT1 … NOT3) son los '
+                            'de la lista de conexiones de <i>Guia_montaje_Deeds.pdf</i>. La puerta A8 (~DIR·X3·~X0) '
+                            'es común a C2 y C1: su salida va a OR2 y a OR3. Las selecciones A15 a OR8 también '
+                            'pueden hacerse con 4 × "Multiplexer 2->1" con selector LV.'])
 
     sim2 = [P('Respuesta esperada a la secuencia de prueba, calculada con el mismo modelo de puertas '
                    '(<i>verificacion/verificar.py</i>), que coincide con la especificación en los 12 estados y en '

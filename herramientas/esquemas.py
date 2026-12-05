@@ -33,12 +33,24 @@ class PLA:
         jd(self.ax, self.xb[bus], y)
         self.low[bus] = y if self.low[bus] is None else min(self.low[bus], y)
 
-    def group(self, ytop, terms, or_x, gap=0.22, name=''):
-        """terms: lista de listas de buses. Devuelve (salida OR, y siguiente)."""
+    def group(self, ytop, terms, or_x, gap=0.22, name='', ids=None, or_id=None):
+        """terms: lista de listas de buses, o ('REF', id) para reutilizar la salida de una AND ya dibujada.
+        ids: identificadores de la guía de montaje para cada AND. Devuelve (salida OR, y siguiente)."""
         ax = self.ax
         y = ytop
         outs = []
-        for ins in terms:
+        self.outputs = getattr(self, 'outputs', {})
+        for k, ins in enumerate(terms):
+            if isinstance(ins, tuple) and ins[0] == 'REF':
+                yc = y - 0.15
+                xo, yo = self.outputs[ins[1]]
+                xv = self.gate_x + 1.3
+                jd(ax, xv, yo)
+                w(ax, [(xv, yo), (xv, yc)])
+                label(ax, xv + 0.06, yc + 0.14, ins[1], size=5, color='#7a3fa0', ha='left')
+                outs.append((xv, yc))
+                y -= 0.3 + gap
+                continue
             if len(ins) == 1:
                 yc = y - 0.15
                 self.tap(ins[0], yc, self.gate_x + 0.9)
@@ -51,10 +63,15 @@ class PLA:
             for (px, py), b in zip(pins, ins):
                 self.tap(b, py, px)
             outs.append(out)
+            if ids and ids[k]:
+                label(ax, self.gate_x + 0.3, yc, ids[k], size=4.8, color='#7a3fa0')
+                self.outputs[ids[k]] = out
             y -= h + gap
         n = len(outs)
         ymid = (outs[0][1] + outs[-1][1]) / 2
         pins, o = gate(ax, 'OR', or_x, ymid, n)
+        if or_id:
+            label(ax, or_x + 0.5, ymid, or_id, size=4.8, color='#7a3fa0')
         # canales sin cruces: el término más alejado del centro usa el canal más cercano al OR
         order = sorted(range(n), key=lambda j: -abs(outs[j][1] - ymid))
         for rank, j in enumerate(order):
@@ -70,6 +87,10 @@ class PLA:
             w(self.ax, [(x, tops[b]), (x, self.low[b])])
             if names_at_top:
                 label(self.ax, x, self.low[b] - 0.2, bar(bname(b)), size=5.5, color=CODE)
+
+
+def tag(ax, x, y, t):
+    label(ax, x, y, t, size=4.8, color='#7a3fa0')
 
 
 def bname(b):
@@ -90,6 +111,7 @@ def input_pair(ax, pla, name, y, x_term):
     jd(ax, xd, y)
     w(ax, [(xd, y), (xd, y - 0.55), (xd + 0.2, y - 0.55)])
     _, o = gate(ax, 'NOT', xd + 0.2, y - 0.55, 1)
+    tag(ax, xd + 0.4, y - 0.97, {'EN': 'NOT1', 'DIR': 'NOT2'}.get(name, ''))
     w(ax, [o, (xn, y - 0.55)])
     return {name: y, 'n' + name: y - 0.55}
 
@@ -117,8 +139,9 @@ def esquema_c1():
     ]
     y = y0
     ffs = {}
+    c1_ids = [(['A1', 'A2', 'A3', 'A4'], 'OR1'), (['A5', 'A6', 'A7', 'A8'], 'OR2'), (['A9', 'A10', 'A11', 'A12'], 'OR3')]
     for k, (nm, terms) in enumerate(groups):
-        o, y_next = pla.group(y, terms, or_x, name=nm)
+        o, y_next = pla.group(y, terms, or_x, name=nm, ids=c1_ids[k][0], or_id=c1_ids[k][1])
         bit = 2 - k
         ytop = o[1] + 0.45
         ff = flipflop(ax, ff_x, ytop, f'FF{bit}', edge='net')
@@ -130,11 +153,12 @@ def esquema_c1():
     y -= 0.6
     label(ax, pla.gate_x - 0.2, y + 0.35, 'OCN', size=7, weight='bold', ha='left')
     x_out = ff_x + 5.6
-    o, y = pla.group(y, [['X1'], ['X2', 'X0']], or_x, name='Q1')
+    o, y = pla.group(y, [['X1'], ['X2', 'X0']], or_x, name='Q1', ids=[None, 'A13'], or_id='OR4')
     q1 = o
-    o, y = pla.group(y - 0.3, [['X0'], ['nX2', 'nX1']], or_x, name='Q0')
+    o, y = pla.group(y - 0.3, [['X0'], ['nX2', 'nX1']], or_x, name='Q0', ids=[None, 'A14'], or_id='OR5')
     q0 = o
-    o, y = pla.group(y - 0.3, [['EN', 'DIR', 'X2', 'X1', 'X0'], ['EN', 'nDIR', 'nX2', 'nX1', 'X0']], or_x, name='TC')
+    o, y = pla.group(y - 0.3, [['EN', 'DIR', 'X2', 'X1', 'X0'], ['EN', 'nDIR', 'nX2', 'nX1', 'X0']], or_x, name='TC',
+                     ids=['A15', 'A16'], or_id='OR6')
     tc = o
     # Q2 = X2 directamente desde el bus
     yq2 = q1[1] + 0.9
@@ -203,13 +227,15 @@ def esquema_c2():
                 ['nDIR', 'nX3', 'nX2', 'nX1', 'nX0']]),
         ('C2', [['DIR', 'X2', 'nX1'], ['nDIR', 'X2', 'X0'], ['X2', 'X1', 'nX0'], ['nDIR', 'X3', 'nX0'],
                 ['DIR', 'nX2', 'X1', 'X0']]),
-        ('C1', [['DIR', 'X1', 'nX0'], ['nDIR', 'X1', 'X0'], ['nDIR', 'X3', 'nX0'], ['DIR', 'nX3', 'nX1', 'X0'],
+        ('C1', [['DIR', 'X1', 'nX0'], ['nDIR', 'X1', 'X0'], ('REF', 'A8'), ['DIR', 'nX3', 'nX1', 'X0'],
                 ['nDIR', 'X2', 'nX1', 'nX0']]),
     ]
     y = 0.0
     C = {}
+    c2_ids = {'C3': (['A1', 'A2', 'A3', 'A4'], 'OR1'), 'C2': (['A5', 'A6', 'A7', 'A8', 'A9'], 'OR2'),
+              'C1': (['A10', 'A11', None, 'A12', 'A13'], 'OR3')}
     for nm, terms in groups:
-        o, y = pla.group(y, terms, or_x, name=nm)
+        o, y = pla.group(y, terms, or_x, name=nm, ids=c2_ids[nm][0], or_id=c2_ids[nm][1])
         C[int(nm[1])] = o
         y -= 0.8
     # C0 = /X0, directamente del bus
@@ -237,6 +263,8 @@ def esquema_c2():
         xc = xs - 0.45
         w(ax, [C[k], (xc, C[k][1]), (xc, pb[1][1]), pb[1]])
         po, oo = gate(ax, 'OR', sor_x, yk, 2)
+        tag(ax, sel_x + 0.3, yk + 0.5, 'A%d' % (16 + 2 * k)); tag(ax, sel_x + 0.3, yk - 0.5, 'A%d' % (15 + 2 * k))
+        tag(ax, sor_x + 0.42, yk, 'OR%d' % (5 + k))
         w(ax, [oa, (sor_x - 0.25, oa[1]), (sor_x - 0.25, po[0][1]), po[0]])
         w(ax, [ob, (sor_x - 0.25, ob[1]), (sor_x - 0.25, po[1][1]), po[1]])
         label(ax, oo[0] + 0.05, oo[1] + 0.18, 'iX%d' % k, size=6, color=CODE, ha='left')
@@ -251,6 +279,8 @@ def esquema_c2():
     pn, on = gate(ax, 'NOR', g4x, y4 - 1.0, 4)
     pb, ob = gate(ax, 'AND', g4x + 1.9, y4 - 1.15, 2)
     po, o4 = gate(ax, 'OR', g4x + 3.5, y4, 2)
+    tag(ax, g4x + 0.3, y4 + 0.75, 'A23'); tag(ax, g4x + 0.4, y4 - 1.0, 'NOR1')
+    tag(ax, g4x + 2.2, y4 - 1.15, 'A24'); tag(ax, g4x + 3.92, y4, 'OR9')
     # derivaciones verticales desde las líneas iXk
     ylow = {}
     for k in (3, 2, 1, 0):
@@ -290,6 +320,7 @@ def esquema_c2():
     po_, oo_ = gate(ax, 'OR', xt + 1.3, ytg, 2)
     pn_, on_ = gate(ax, 'NAND', xt + 2.6, ytg + 0.35, 2)
     pl_, ol_ = gate(ax, 'AND', xt + 3.9, ytg + 0.2, 2)
+    tag(ax, xt + 1.72, ytg, 'OR4'); tag(ax, xt + 2.9, ytg + 0.35, 'NAND1'); tag(ax, xt + 4.2, ytg + 0.2, 'A14')
     for (x, n, dst) in ((xt + 0.35, 'D3', pn_[0]), (xt + 0.6, 'D2', po_[0]), (xt + 0.85, 'D1', po_[1])):
         jd(ax, x, rows[n])
         if n == 'D3':
@@ -307,6 +338,7 @@ def esquema_c2():
     w(ax, [ol_, (ol_[0] + 0.15, ol_[1]), (ol_[0] + 0.15, ylv), (vx['LV'], ylv), (vx['LV'], vtop['LV'])])
     jd(ax, ol_[0] + 0.15, ylv)
     pi_, oi_ = gate(ax, 'NOT', ol_[0] + 0.5, ylv - 0.6, 1)
+    tag(ax, ol_[0] + 0.7, ylv - 1.0, 'NOT3')
     w(ax, [(ol_[0] + 0.15, ylv), (ol_[0] + 0.15, ylv - 0.6), pi_[0]])
     w(ax, [oi_, (vx['nLV'], ylv - 0.6), (vx['nLV'], vtop['nLV'])])
     label(ax, vx['LV'] + 0.05, vtop['LV'] + 0.3, 'LV', size=6, color=CODE)
@@ -352,6 +384,7 @@ def esquema_c2():
     jd(ax, -1.25, 1.3)
     w(ax, [(-1.25, 1.3), (-1.25, 0.75), (-1.05, 0.75)])
     _, o = gate(ax, 'NOT', -1.05, 0.75, 1)
+    tag(ax, -0.85, 0.33, 'NOT1')
     w(ax, [o, (pla.xb['nDIR'], 0.75)])
     tops['DIR'], tops['nDIR'] = 1.3, 0.75
     pla.draw_buses(tops)
@@ -378,6 +411,7 @@ def esquema_c2():
         if t != max(taps):
             jd(ax, x_rs, t)
     pi, oi = gate(ax, 'NOT', x_rs - 1.0, y_rs, 1)
+    tag(ax, x_rs - 0.8, y_rs - 0.42, 'NOT2')
     w(ax, [oi, (x_rs, y_rs)])
     terminal_in(ax, x_rs - 1.6, y_rs, 'RST')
     w(ax, [(x_rs - 1.6, y_rs), pi[0]])

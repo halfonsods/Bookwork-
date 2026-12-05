@@ -336,7 +336,8 @@ def build():
     S += STEPS(['EN → NOT1 → <b>~EN</b>;  DIR → NOT2 → <b>~DIR</b>.'])
     S.append(H2('2.4 Puertas de la ICN y la OCN (lista de conexiones)'))
     S.append(P('Monta las puertas en el orden de la tabla. "Entradas" dice qué señal va a cada pin. "Va a" dice '
-               'dónde conectar la salida. La lista está comprobada automáticamente contra las ecuaciones del diseño.'))
+               'dónde conectar la salida. Los identificadores (A1, OR1…) son los mismos que aparecen en morado en el '
+               'esquemático de <i>Diseno_contadores_FSM.pdf</i>. La lista está comprobada automáticamente contra las ecuaciones del diseño.'))
     S.append(gates_table(C1_GATES))
     S.append(Spacer(1, 0.2 * cm))
     S.append(P('Q2 no lleva puerta: une la salida Q2 directamente a X2 (salida Q de FF2). El esquemático completo '
@@ -417,12 +418,12 @@ def build():
                 'Prueba rápida: con RST = 1 tienes que leer Q = 0011 y TC = 0.'])
     S.append(H2('4.3 Puertas (lista de conexiones)'))
     S.append(P('Orden recomendado: red de conteo (A1 a OR3), validación y LV (OR4, NAND1, A14, NOT3), selección '
-               'por bit (A15 a OR8) y bit de TC (A23 a OR9). La lista está comprobada automáticamente contra las '
-               'ecuaciones del diseño.'))
+               'por bit (A15 a OR8) y bit de TC (A23 a OR9). Los identificadores son los mismos que aparecen en morado '
+               'en el esquemático de <i>Diseno_contadores_FSM.pdf</i>. La lista está comprobada automáticamente contra '
+               'las ecuaciones del diseño.'))
     S.append(gates_table(C2_GATES))
     S.append(Spacer(1, 0.2 * cm))
-    S.append(P('A8 (~DIR·X3·~X0) se comparte entre C2 y C1. Si prefieres no compartirla, duplícala; el resultado es '
-               'el mismo. Las selecciones A15 a OR8 también pueden hacerse con 4 × <b>Multiplexer 2->1</b> '
+    S.append(P('A8 (~DIR·X3·~X0) se comparte entre C2 y C1, igual que en el esquemático. Las selecciones A15 a OR8 también pueden hacerse con 4 × <b>Multiplexer 2->1</b> '
                '(selector LV, entrada 0 = Ck, entrada 1 = Dk). El esquemático completo está en la sección 2.8 de '
                '<i>Diseno_contadores_FSM.pdf</i>.'))
     S += CHECK(['Has usado flip-flops <b>(Pet)</b>.',

@@ -294,23 +294,40 @@ flowchart LR
 
 ### Lista de componentes y conexiones
 
+La misma lista, con los mismos identificadores, está en [`Guia_montaje_Deeds.pdf`](../Guia_montaje_Deeds.pdf) y aparece en morado en el esquemático de [`Diseno_contadores_FSM.pdf`](../Diseno_contadores_FSM.pdf). En esta tabla `nX` significa X negada.
+
 Señales auxiliares: `nEN = NOT EN`, `nDIR = NOT DIR`. Las negadas `nX2`, `nX1` y `nX0` se toman de las salidas /Q de los flip-flops.
 
-| Bloque | Componente Deeds | Entradas → salida |
-|---|---|---|
-| Entradas | Input ×4, Clock ×1 | RSTN, EN, DIR, (CLK del generador de reloj) |
-| Inversores | NOT ×2 | EN → nEN; DIR → nDIR |
-| **Registro** | Flip-flop D (Net) ×3 | FF2: D = iX2, CL = RSTN, PR = 1. FF1: D = iX1, PR = RSTN, CL = 1. FF0: D = iX0, PR = RSTN, CL = 1. Ck = CLK en los tres. |
-| ICN iX2 | AND2 ×3, AND4, OR4 | A1 = X2·X0; A2 = X2·nEN; A3 = X2·nX1; A4 = EN·DIR·X1·nX0; iX2 = A1+A2+A3+A4 |
-| ICN iX1 | AND2, AND3 ×2, AND4, OR4 | B1 = X1·nEN; B2 = EN·DIR·nX2; B3 = X1·nDIR·nX0; B4 = EN·X2·nX1·nX0; iX1 = B1+…+B4 |
-| ICN iX0 | AND2, AND3 ×2, AND4, OR4 | C1 = X0·nEN; C2 = DIR·X2·X0; C3 = EN·DIR·nX1; C4 = EN·nDIR·X1·nX2; iX0 = C1+…+C4 |
-| OCN Q2 | conexión | Q2 = X2 |
-| OCN Q1 | AND2, OR2 | Q1 = X1 + (X2·X0) |
-| OCN Q0 | AND2, OR2 | Q0 = X0 + (nX2·nX1) |
-| OCN TC | AND3 ×3, OR2 | T1 = DIR·X2·X1; T2 = nDIR·nX2·nX1; TC = EN·X0·(T1+T2) |
-| Salidas | Output (LED) ×4 | Q2, Q1, Q0, TC |
+Registro: 3 × Flip-flop D (Net). FF2: D = iX2, CL = RSTN, PR = 1. FF1: D = iX1, PR = RSTN, CL = 1. FF0: D = iX0, PR = RSTN, CL = 1. Ck = CLK en los tres. Q2 = X2 (conexión directa).
 
-Total: 3 flip-flops, 2 inversores, 16 puertas AND y 6 puertas OR.
+| Id | Componente Deeds | Entradas (en orden) | Salida | Va a |
+|---|---|---|---|---|
+| NOT1 | NOT | EN | nEN | buses |
+| NOT2 | NOT | DIR | nDIR | buses |
+| A1 | AND (2 Inputs) | X2, X0 | A1 | OR1 entrada 1 |
+| A2 | AND (2 Inputs) | X2, nEN | A2 | OR1 entrada 2 |
+| A3 | AND (2 Inputs) | X2, nX1 | A3 | OR1 entrada 3 |
+| A4 | AND (4 Inputs) | EN, DIR, X1, nX0 | A4 | OR1 entrada 4 |
+| OR1 | OR (4 Inputs) | A1, A2, A3, A4 | iX2 | FF2 entrada D |
+| A5 | AND (2 Inputs) | X1, nEN | A5 | OR2 entrada 1 |
+| A6 | AND (3 Inputs) | EN, DIR, nX2 | A6 | OR2 entrada 2 |
+| A7 | AND (3 Inputs) | X1, nDIR, nX0 | A7 | OR2 entrada 3 |
+| A8 | AND (4 Inputs) | EN, X2, nX1, nX0 | A8 | OR2 entrada 4 |
+| OR2 | OR (4 Inputs) | A5, A6, A7, A8 | iX1 | FF1 entrada D |
+| A9 | AND (2 Inputs) | X0, nEN | A9 | OR3 entrada 1 |
+| A10 | AND (3 Inputs) | DIR, X2, X0 | A10 | OR3 entrada 2 |
+| A11 | AND (3 Inputs) | EN, DIR, nX1 | A11 | OR3 entrada 3 |
+| A12 | AND (4 Inputs) | EN, nDIR, X1, nX2 | A12 | OR3 entrada 4 |
+| OR3 | OR (4 Inputs) | A9, A10, A11, A12 | iX0 | FF0 entrada D |
+| A13 | AND (2 Inputs) | X2, X0 | A13 | OR4 entrada 2 |
+| OR4 | OR (2 Inputs) | X1, A13 | Q1 | salida Q1 |
+| A14 | AND (2 Inputs) | nX2, nX1 | A14 | OR5 entrada 2 |
+| OR5 | OR (2 Inputs) | X0, A14 | Q0 | salida Q0 |
+| A15 | AND (5 Inputs) | EN, DIR, X2, X1, X0 | A15 | OR6 entrada 1 |
+| A16 | AND (5 Inputs) | EN, nDIR, nX2, nX1, X0 | A16 | OR6 entrada 2 |
+| OR6 | OR (2 Inputs) | A15, A16 | TC | salida TC |
+
+Total: 3 flip-flops, 2 inversores, 16 puertas AND (7 de 2 entradas, 4 de 3, 3 de 4 y 2 de 5) y 6 puertas OR (3 de 4 entradas y 3 de 2).
 
 ---
 
