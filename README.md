@@ -2,8 +2,12 @@
 
 Diseño de dos contadores con el método de síntesis de FSM síncronas del libro *Introduction to Digital Systems Design* (PDF incluido en este repositorio, capítulo 7).
 
+**Documento principal: [`Diseno_contadores_FSM.pdf`](Diseno_contadores_FSM.pdf)**, con el proceso de diseño completo y todos los gráficos (diagramas ASM, mapas de Karnaugh, esquemáticos y diagramas de tiempos).
+
 | Carpeta | Contenido |
 |---|---|
+| [`figuras/`](figuras) | Gráficos del documento en SVG (vectorial) y PNG. |
+| [`herramientas/`](herramientas) | Scripts que generan los gráficos y el PDF (`asm.py`, `mapas.py`, `esquemas.py`, `tiempos.py`, `generar_pdf.py`). |
 | [`contador1/`](contador1/README.md) | Contador binario bidireccional **no cíclico** de 3 bits (1-3-2-6-4-7), flanco descendente, RSTN asíncrono, EN, DIR, TC **Mealy** de un solo ciclo. |
 | [`contador2/`](contador2/README.md) | Contador **BCD** bidireccional de 4 bits, flanco ascendente, RST, DIR, carga paralela síncrona LOAD con validación BCD, TC **Moore**, flip-flops D. |
 | [`verificacion/verificar.py`](verificacion/verificar.py) | Simulación de las ecuaciones de puertas frente a la especificación del enunciado (`python3 verificacion/verificar.py`). |
