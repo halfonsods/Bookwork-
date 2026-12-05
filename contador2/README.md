@@ -445,24 +445,55 @@ flowchart LR
 
 ### Lista de componentes y conexiones
 
+La misma lista, con los mismos identificadores, está en [`Guia_montaje_Deeds.pdf`](../Guia_montaje_Deeds.pdf) y aparece en morado en el esquemático de [`Diseno_contadores_FSM.pdf`](../Diseno_contadores_FSM.pdf). En esta tabla `nX` significa X negada.
+
 Señales auxiliares: `nRST = NOT RST`, `nDIR = NOT DIR`, `nLV = NOT LV`. Las negadas `nXk` se toman de las salidas /Q.
 
-| Bloque | Componente Deeds | Conexiones |
-|---|---|---|
-| Entradas | Input ×8, Clock ×1 | RST, LOAD, DIR, D3, D2, D1, D0, (CLK) |
-| Inversores | NOT ×3 | RST → nRST; DIR → nDIR; LV → nLV |
-| **Registro** | Flip-flop D (Pet) ×5 | FF4, FF3, FF2: CL = nRST, PR = 1. FF1, FF0: PR = nRST, CL = 1. D = iXk y Ck = CLK en los cinco. |
-| Validación | OR2, NAND2, AND2 | O1 = D2 + D1; VAL = NAND(D3, O1); LV = LOAD·VAL |
-| C3 | AND3 ×2, AND4, AND5, OR4 | DIR·X3·nX0; nDIR·X3·X0; DIR·X2·X1·X0; nDIR·nX3·nX2·nX1·nX0 → C3 |
-| C2 | AND3 ×4, AND4, OR5 | DIR·X2·nX1; nDIR·X2·X0; X2·X1·nX0; **K = nDIR·X3·nX0**; DIR·nX2·X1·X0 → C2 |
-| C1 | AND3 ×2, AND4 ×2, OR5 | DIR·X1·nX0; nDIR·X1·X0; K (compartida); DIR·nX3·nX1·X0; nDIR·X2·nX1·nX0 → C1 |
-| C0 | conexión | C0 = nX0 (salida /Q del FF0) |
-| Selectores | AND2 ×8, OR2 ×4 (o 4 × Multiplexer 2→1, selector LV) | iXk = LV·Dk + nLV·Ck, k = 0..3 |
-| iX4 | AND3, NOR4, AND2, OR2 | iX4 = DIR·iX3·iX0 + nDIR·NOR(iX3, iX2, iX1, iX0) |
-| OCN | conexiones | Q3..Q0 = X3..X0, TC = X4 |
-| Salidas | Output (LED) ×5 | Q3, Q2, Q1, Q0, TC (se puede añadir un display de 7 segmentos BCD a Q3..Q0) |
+Registro: 5 × Flip-flop D (Pet). FF4, FF3, FF2: CL = nRST, PR = 1. FF1, FF0: PR = nRST, CL = 1. D = iXk y Ck = CLK en los cinco. OCN: Q3..Q0 = X3..X0, TC = X4.
 
-Total: 5 flip-flops, 3 inversores, 24 AND, 9 OR, 1 NAND y 1 NOR. Si tu biblioteca no tiene puertas de 5 entradas, encadena una de 4 entradas con una de 2.
+| Id | Componente Deeds | Entradas (en orden) | Salida | Va a |
+|---|---|---|---|---|
+| NOT1 | NOT | DIR | nDIR | buses |
+| NOT2 | NOT | RST | nRST | CL de FF4, FF3, FF2 y PR de FF1, FF0 |
+| A1 | AND (3 Inputs) | DIR, X3, nX0 | A1 | OR1 entrada 1 |
+| A2 | AND (3 Inputs) | nDIR, X3, X0 | A2 | OR1 entrada 2 |
+| A3 | AND (4 Inputs) | DIR, X2, X1, X0 | A3 | OR1 entrada 3 |
+| A4 | AND (5 Inputs) | nDIR, nX3, nX2, nX1, nX0 | A4 | OR1 entrada 4 |
+| OR1 | OR (4 Inputs) | A1, A2, A3, A4 | C3 | A21 entrada 2 |
+| A5 | AND (3 Inputs) | DIR, X2, nX1 | A5 | OR2 entrada 1 |
+| A6 | AND (3 Inputs) | nDIR, X2, X0 | A6 | OR2 entrada 2 |
+| A7 | AND (3 Inputs) | X2, X1, nX0 | A7 | OR2 entrada 3 |
+| A8 | AND (3 Inputs) | nDIR, X3, nX0 | A8 | OR2 entrada 4 y OR3 entrada 3 |
+| A9 | AND (4 Inputs) | DIR, nX2, X1, X0 | A9 | OR2 entrada 5 |
+| OR2 | OR (5 Inputs) | A5, A6, A7, A8, A9 | C2 | A19 entrada 2 |
+| A10 | AND (3 Inputs) | DIR, X1, nX0 | A10 | OR3 entrada 1 |
+| A11 | AND (3 Inputs) | nDIR, X1, X0 | A11 | OR3 entrada 2 |
+| A12 | AND (4 Inputs) | DIR, nX3, nX1, X0 | A12 | OR3 entrada 4 |
+| A13 | AND (4 Inputs) | nDIR, X2, nX1, nX0 | A13 | OR3 entrada 5 |
+| OR3 | OR (5 Inputs) | A10, A11, A8, A12, A13 | C1 | A17 entrada 2 |
+| — | (conexión) | nX0 | C0 | A15 entrada 2 (C0 = nX0) |
+| OR4 | OR (2 Inputs) | D2, D1 | D2+D1 | NAND1 entrada 2 |
+| NAND1 | NAND (2 Inputs) | D3, OR4 | VAL | A14 entrada 2 |
+| A14 | AND (2 Inputs) | LOAD, VAL | LV | NOT3 y entrada 1 de A16, A18, A20, A22 |
+| NOT3 | NOT | LV | nLV | entrada 1 de A15, A17, A19, A21 |
+| A15 | AND (2 Inputs) | nLV, C0 | A15 | OR5 entrada 1 |
+| A16 | AND (2 Inputs) | LV, D0 | A16 | OR5 entrada 2 |
+| OR5 | OR (2 Inputs) | A15, A16 | iX0 | FF0 entrada D, NOR1 y A23 |
+| A17 | AND (2 Inputs) | nLV, C1 | A17 | OR6 entrada 1 |
+| A18 | AND (2 Inputs) | LV, D1 | A18 | OR6 entrada 2 |
+| OR6 | OR (2 Inputs) | A17, A18 | iX1 | FF1 entrada D y NOR1 |
+| A19 | AND (2 Inputs) | nLV, C2 | A19 | OR7 entrada 1 |
+| A20 | AND (2 Inputs) | LV, D2 | A20 | OR7 entrada 2 |
+| OR7 | OR (2 Inputs) | A19, A20 | iX2 | FF2 entrada D y NOR1 |
+| A21 | AND (2 Inputs) | nLV, C3 | A21 | OR8 entrada 1 |
+| A22 | AND (2 Inputs) | LV, D3 | A22 | OR8 entrada 2 |
+| OR8 | OR (2 Inputs) | A21, A22 | iX3 | FF3 entrada D, NOR1 y A23 |
+| A23 | AND (3 Inputs) | DIR, iX3, iX0 | A23 | OR9 entrada 1 |
+| NOR1 | NOR (4 Inputs) | iX3, iX2, iX1, iX0 | NOR1 | A24 entrada 2 |
+| A24 | AND (2 Inputs) | nDIR, NOR1 | A24 | OR9 entrada 2 |
+| OR9 | OR (2 Inputs) | A23, A24 | iX4 | FF4 entrada D |
+
+Total: 5 flip-flops, 3 inversores, 24 AND (10 de 2 entradas, 9 de 3, 4 de 4 y 1 de 5), 9 OR (6 de 2 entradas, 1 de 4 y 2 de 5), 1 NAND y 1 NOR. La puerta A8 es común a C2 y C1.
 
 ---
 
