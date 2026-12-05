@@ -52,7 +52,7 @@ C1_GATES = [
     # id, componente Deeds, entradas, salida -> destino
     ('NOT1', 'NOT', ['EN'], '~EN', 'buses'),
     ('NOT2', 'NOT', ['DIR'], '~DIR', 'buses'),
-    ('A1', 'AND (2 Inputs)', ['X2', 'X0'], 'A1', 'OR1 entrada 1 y OR4 entrada 2'),
+    ('A1', 'AND (2 Inputs)', ['X2', 'X0'], 'A1', 'OR1 entrada 1'),
     ('A2', 'AND (2 Inputs)', ['X2', '~EN'], 'A2', 'OR1 entrada 2'),
     ('A3', 'AND (2 Inputs)', ['X2', '~X1'], 'A3', 'OR1 entrada 3'),
     ('A4', 'AND (4 Inputs)', ['EN', 'DIR', 'X1', '~X0'], 'A4', 'OR1 entrada 4'),
@@ -67,12 +67,13 @@ C1_GATES = [
     ('A11', 'AND (3 Inputs)', ['EN', 'DIR', '~X1'], 'A11', 'OR3 entrada 3'),
     ('A12', 'AND (4 Inputs)', ['EN', '~DIR', 'X1', '~X2'], 'A12', 'OR3 entrada 4'),
     ('OR3', 'OR (4 Inputs)', ['A9', 'A10', 'A11', 'A12'], 'iX0', 'FF0 entrada D'),
-    ('OR4', 'OR (2 Inputs)', ['X1', 'A1'], 'Q1', 'salida Q1'),
-    ('A13', 'AND (2 Inputs)', ['~X2', '~X1'], 'A13', 'OR5 entrada 2'),
-    ('OR5', 'OR (2 Inputs)', ['X0', 'A13'], 'Q0', 'salida Q0'),
-    ('A14', 'AND (5 Inputs)', ['EN', 'DIR', 'X2', 'X1', 'X0'], 'A14', 'OR6 entrada 1'),
-    ('A15', 'AND (5 Inputs)', ['EN', '~DIR', '~X2', '~X1', 'X0'], 'A15', 'OR6 entrada 2'),
-    ('OR6', 'OR (2 Inputs)', ['A14', 'A15'], 'TC', 'salida TC'),
+    ('A13', 'AND (2 Inputs)', ['X2', 'X0'], 'A13', 'OR4 entrada 2'),
+    ('OR4', 'OR (2 Inputs)', ['X1', 'A13'], 'Q1', 'salida Q1'),
+    ('A14', 'AND (2 Inputs)', ['~X2', '~X1'], 'A14', 'OR5 entrada 2'),
+    ('OR5', 'OR (2 Inputs)', ['X0', 'A14'], 'Q0', 'salida Q0'),
+    ('A15', 'AND (5 Inputs)', ['EN', 'DIR', 'X2', 'X1', 'X0'], 'A15', 'OR6 entrada 1'),
+    ('A16', 'AND (5 Inputs)', ['EN', '~DIR', '~X2', '~X1', 'X0'], 'A16', 'OR6 entrada 2'),
+    ('OR6', 'OR (2 Inputs)', ['A15', 'A16'], 'TC', 'salida TC'),
 ]
 
 C2_GATES = [
@@ -317,7 +318,7 @@ def build():
                   ['1', 'Clock Generator (o Input Push-Button)', 'CLK. Con el pulsador avanzas flanco a flanco.'],
                   ['3', 'Flip-flop D (Net)', 'Registro de estados FF2, FF1, FF0 (flanco descendente)'],
                   ['2', 'NOT', '~EN, ~DIR'],
-                  ['6 / 4 / 3 / 2', 'AND (2 / 3 / 4 / 5 Inputs)', 'Términos producto de la ICN y la OCN'],
+                  ['7 / 4 / 3 / 2', 'AND (2 / 3 / 4 / 5 Inputs)', 'Términos producto de la ICN y la OCN'],
                   ['3 / 3', 'OR (4 Inputs) / OR (2 Inputs)', 'Sumas de iX2, iX1, iX0 / Q1, Q0, TC'],
                   ['4', 'Output (1-bit) o LED', 'Q2, Q1, Q0, TC']],
                  [2.4 * cm, 6.0 * cm, 8.6 * cm]))
@@ -444,7 +445,7 @@ def build():
                   ['El contador 1 cambia en el flanco de subida', 'Flip-flops (Pet)', 'Cámbialos por Flip-flop D (Net)'],
                   ['El contador 1 salta de 7 a otro valor con DIR = 1', 'Error en iX0 o iX1', 'Revisa A9 a OR3 y A5 a '
                    'OR2 con la lista; P7 debe ser 101'],
-                  ['TC dura más de un ciclo (contador 1)', 'Falta el estado P7/P1 o A14/A15 mal conectadas',
+                  ['TC dura más de un ciclo (contador 1)', 'Falta el estado P7/P1 o A15/A16 mal conectadas',
                    'Comprueba que E7 (111) pasa a P7 (101)'],
                   ['El contador 2 carga valores 10 a 15', 'VAL mal conectada', 'NAND1 = NOT(D3·(D2+D1)); A14 = LOAD·VAL'],
                   ['TC del contador 2 sale en 9 al bajar', 'iX4 usa DIR al revés', 'A23 usa DIR y A24 usa ~DIR'],

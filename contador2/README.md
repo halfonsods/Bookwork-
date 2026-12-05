@@ -53,139 +53,169 @@ TC dura lo que el contador permanece en S9T o en S0T, es decir, un ciclo de relo
 
 ## 1. Diagrama ASM
 
-Cada estado tiene la misma estructura de decisiones. Primero se mira LOAD. Si LOAD = 1, se comprueba que el dato sea BCD válido con el bloque de decisión `VAL`. Su argumento es una función booleana de las entradas, algo que el libro permite (7.2.2):
+Los bloques de decisión de Deeds-FsM evalúan **una sola entrada**, así que el ASM usa solo decisiones simples. Cada estado tiene la misma estructura:
 
-```
-VAL = D̄3 + D̄2·D̄1        (VAL = 0 exactamente para D = 1010 … 1111)
-```
+* **LOAD**: con LOAD = 0 se va directamente a la decisión DIR del conteo normal.
+* Con LOAD = 1, las decisiones **D3, D2 y D1** comprueban que el dato es BCD. Un dato 1010 a 1111 tiene D3 = 1 y además D2 = 1 o D1 = 1. Esos caminos se unen con LOAD = 0 en la decisión DIR, porque la carga se ignora y se cuenta.
+* Con D3 = 0 el dato es 0 a 7 y el camino sigue en el subárbol común **T0**. Con D3 = 1, D2 = 0 y D1 = 0 el dato es 8 o 9 y sigue en el subárbol común **T8**.
+* **DIR**: 1 lleva al estado siguiente (cuenta arriba) y 0 al anterior (cuenta abajo).
 
-Si la carga es válida, el camino va al conector **A** (árbol de carga). Si no, se va a la decisión DIR como en el conteo normal.
+Estas decisiones equivalen a la condición de dato válido `VAL = D̄3 + D̄2·D̄1`, que es la que se usa en la ICN (apartado 4).
 
-**Plantilla del bloque ASM de un estado Sk** (en S0T y S9T se escribe además `TC` dentro del rectángulo):
-
-```mermaid
-flowchart TB
-    Sk["Sk<br/>(salidas Q activas)"] --> L{LOAD}
-    L -->|1| V{VAL}
-    L -->|0| R{DIR}
-    V -->|0| R
-    V -->|1| A(("A"))
-    R -->|1| UP["estado siguiente hacia arriba"]
-    R -->|0| DN["estado siguiente hacia abajo"]
-```
-
-**ASM completo** (en cada rectángulo están el código X4 X3 X2 X1 X0 y las salidas activas):
+**ASM completo** (en cada rectángulo están el código X4 X3 X2 X1 X0 y las salidas activas; TC va dentro de S0T y S9T):
 
 ```mermaid
 flowchart TB
-    S0T["S0T (1 0000)<br/>TC"] --> l0t{LOAD}
-    l0t -->|1| v0t{VAL}
-    l0t -->|0| r0t{DIR}
-    v0t -->|0| r0t
-    v0t -->|1| a0t(("A"))
-    r0t -->|1| S1
-    r0t -->|0| S9
+    S0T["S0T (1 0000)<br/>TC"] --> ls0t{LOAD}
+    ls0t -->|0| rs0t{DIR}
+    ls0t -->|1| as0t{D3}
+    as0t -->|0| t0s0t(("T0"))
+    as0t -->|1| bs0t{D2}
+    bs0t -->|1| rs0t
+    bs0t -->|0| cs0t{D1}
+    cs0t -->|1| rs0t
+    cs0t -->|0| t8s0t(("T8"))
+    rs0t -->|1| S1
+    rs0t -->|0| S9
 
-    S0["S0 (0 0000)<br/>—"] --> l0{LOAD}
-    l0 -->|1| v0{VAL}
-    l0 -->|0| r0{DIR}
-    v0 -->|0| r0
-    v0 -->|1| a0(("A"))
-    r0 -->|1| S1
-    r0 -->|0| S9
+    S0["S0 (0 0000)<br/>—"] --> ls0{LOAD}
+    ls0 -->|0| rs0{DIR}
+    ls0 -->|1| as0{D3}
+    as0 -->|0| t0s0(("T0"))
+    as0 -->|1| bs0{D2}
+    bs0 -->|1| rs0
+    bs0 -->|0| cs0{D1}
+    cs0 -->|1| rs0
+    cs0 -->|0| t8s0(("T8"))
+    rs0 -->|1| S1
+    rs0 -->|0| S9
 
-    S1["S1 (0 0001)<br/>Q0"] --> l1{LOAD}
-    l1 -->|1| v1{VAL}
-    l1 -->|0| r1{DIR}
-    v1 -->|0| r1
-    v1 -->|1| a1(("A"))
-    r1 -->|1| S2
-    r1 -->|0| S0T
+    S1["S1 (0 0001)<br/>Q0"] --> ls1{LOAD}
+    ls1 -->|0| rs1{DIR}
+    ls1 -->|1| as1{D3}
+    as1 -->|0| t0s1(("T0"))
+    as1 -->|1| bs1{D2}
+    bs1 -->|1| rs1
+    bs1 -->|0| cs1{D1}
+    cs1 -->|1| rs1
+    cs1 -->|0| t8s1(("T8"))
+    rs1 -->|1| S2
+    rs1 -->|0| S0T
 
-    S2["S2 (0 0010)<br/>Q1"] --> l2{LOAD}
-    l2 -->|1| v2{VAL}
-    l2 -->|0| r2{DIR}
-    v2 -->|0| r2
-    v2 -->|1| a2(("A"))
-    r2 -->|1| S3
-    r2 -->|0| S1
+    S2["S2 (0 0010)<br/>Q1"] --> ls2{LOAD}
+    ls2 -->|0| rs2{DIR}
+    ls2 -->|1| as2{D3}
+    as2 -->|0| t0s2(("T0"))
+    as2 -->|1| bs2{D2}
+    bs2 -->|1| rs2
+    bs2 -->|0| cs2{D1}
+    cs2 -->|1| rs2
+    cs2 -->|0| t8s2(("T8"))
+    rs2 -->|1| S3
+    rs2 -->|0| S1
 
-    S3["◆ S3 (0 0011)<br/>Q1 Q0"] --> l3{LOAD}
-    l3 -->|1| v3{VAL}
-    l3 -->|0| r3{DIR}
-    v3 -->|0| r3
-    v3 -->|1| a3(("A"))
-    r3 -->|1| S4
-    r3 -->|0| S2
+    S3["◆ S3 (0 0011)<br/>Q1 Q0"] --> ls3{LOAD}
+    ls3 -->|0| rs3{DIR}
+    ls3 -->|1| as3{D3}
+    as3 -->|0| t0s3(("T0"))
+    as3 -->|1| bs3{D2}
+    bs3 -->|1| rs3
+    bs3 -->|0| cs3{D1}
+    cs3 -->|1| rs3
+    cs3 -->|0| t8s3(("T8"))
+    rs3 -->|1| S4
+    rs3 -->|0| S2
 
-    S4["S4 (0 0100)<br/>Q2"] --> l4{LOAD}
-    l4 -->|1| v4{VAL}
-    l4 -->|0| r4{DIR}
-    v4 -->|0| r4
-    v4 -->|1| a4(("A"))
-    r4 -->|1| S5
-    r4 -->|0| S3
+    S4["S4 (0 0100)<br/>Q2"] --> ls4{LOAD}
+    ls4 -->|0| rs4{DIR}
+    ls4 -->|1| as4{D3}
+    as4 -->|0| t0s4(("T0"))
+    as4 -->|1| bs4{D2}
+    bs4 -->|1| rs4
+    bs4 -->|0| cs4{D1}
+    cs4 -->|1| rs4
+    cs4 -->|0| t8s4(("T8"))
+    rs4 -->|1| S5
+    rs4 -->|0| S3
 
-    S5["S5 (0 0101)<br/>Q2 Q0"] --> l5{LOAD}
-    l5 -->|1| v5{VAL}
-    l5 -->|0| r5{DIR}
-    v5 -->|0| r5
-    v5 -->|1| a5(("A"))
-    r5 -->|1| S6
-    r5 -->|0| S4
+    S5["S5 (0 0101)<br/>Q2 Q0"] --> ls5{LOAD}
+    ls5 -->|0| rs5{DIR}
+    ls5 -->|1| as5{D3}
+    as5 -->|0| t0s5(("T0"))
+    as5 -->|1| bs5{D2}
+    bs5 -->|1| rs5
+    bs5 -->|0| cs5{D1}
+    cs5 -->|1| rs5
+    cs5 -->|0| t8s5(("T8"))
+    rs5 -->|1| S6
+    rs5 -->|0| S4
 
-    S6["S6 (0 0110)<br/>Q2 Q1"] --> l6{LOAD}
-    l6 -->|1| v6{VAL}
-    l6 -->|0| r6{DIR}
-    v6 -->|0| r6
-    v6 -->|1| a6(("A"))
-    r6 -->|1| S7
-    r6 -->|0| S5
+    S6["S6 (0 0110)<br/>Q2 Q1"] --> ls6{LOAD}
+    ls6 -->|0| rs6{DIR}
+    ls6 -->|1| as6{D3}
+    as6 -->|0| t0s6(("T0"))
+    as6 -->|1| bs6{D2}
+    bs6 -->|1| rs6
+    bs6 -->|0| cs6{D1}
+    cs6 -->|1| rs6
+    cs6 -->|0| t8s6(("T8"))
+    rs6 -->|1| S7
+    rs6 -->|0| S5
 
-    S7["S7 (0 0111)<br/>Q2 Q1 Q0"] --> l7{LOAD}
-    l7 -->|1| v7{VAL}
-    l7 -->|0| r7{DIR}
-    v7 -->|0| r7
-    v7 -->|1| a7(("A"))
-    r7 -->|1| S8
-    r7 -->|0| S6
+    S7["S7 (0 0111)<br/>Q2 Q1 Q0"] --> ls7{LOAD}
+    ls7 -->|0| rs7{DIR}
+    ls7 -->|1| as7{D3}
+    as7 -->|0| t0s7(("T0"))
+    as7 -->|1| bs7{D2}
+    bs7 -->|1| rs7
+    bs7 -->|0| cs7{D1}
+    cs7 -->|1| rs7
+    cs7 -->|0| t8s7(("T8"))
+    rs7 -->|1| S8
+    rs7 -->|0| S6
 
-    S8["S8 (0 1000)<br/>Q3"] --> l8{LOAD}
-    l8 -->|1| v8{VAL}
-    l8 -->|0| r8{DIR}
-    v8 -->|0| r8
-    v8 -->|1| a8(("A"))
-    r8 -->|1| S9T
-    r8 -->|0| S7
+    S8["S8 (0 1000)<br/>Q3"] --> ls8{LOAD}
+    ls8 -->|0| rs8{DIR}
+    ls8 -->|1| as8{D3}
+    as8 -->|0| t0s8(("T0"))
+    as8 -->|1| bs8{D2}
+    bs8 -->|1| rs8
+    bs8 -->|0| cs8{D1}
+    cs8 -->|1| rs8
+    cs8 -->|0| t8s8(("T8"))
+    rs8 -->|1| S9T
+    rs8 -->|0| S7
 
-    S9["S9 (0 1001)<br/>Q3 Q0"] --> l9{LOAD}
-    l9 -->|1| v9{VAL}
-    l9 -->|0| r9{DIR}
-    v9 -->|0| r9
-    v9 -->|1| a9(("A"))
-    r9 -->|1| S0
-    r9 -->|0| S8
+    S9["S9 (0 1001)<br/>Q3 Q0"] --> ls9{LOAD}
+    ls9 -->|0| rs9{DIR}
+    ls9 -->|1| as9{D3}
+    as9 -->|0| t0s9(("T0"))
+    as9 -->|1| bs9{D2}
+    bs9 -->|1| rs9
+    bs9 -->|0| cs9{D1}
+    cs9 -->|1| rs9
+    cs9 -->|0| t8s9(("T8"))
+    rs9 -->|1| S0
+    rs9 -->|0| S8
 
-    S9T["S9T (1 1001)<br/>Q3 Q0 TC"] --> l9t{LOAD}
-    l9t -->|1| v9t{VAL}
-    l9t -->|0| r9t{DIR}
-    v9t -->|0| r9t
-    v9t -->|1| a9t(("A"))
-    r9t -->|1| S0
-    r9t -->|0| S8
+    S9T["S9T (1 1001)<br/>Q3 Q0 TC"] --> ls9t{LOAD}
+    ls9t -->|0| rs9t{DIR}
+    ls9t -->|1| as9t{D3}
+    as9t -->|0| t0s9t(("T0"))
+    as9t -->|1| bs9t{D2}
+    bs9t -->|1| rs9t
+    bs9t -->|0| cs9t{D1}
+    cs9t -->|1| rs9t
+    cs9t -->|0| t8s9t(("T8"))
+    rs9t -->|1| S0
+    rs9t -->|0| S8
 ```
 
-**Árbol de carga (conector A)**, común a todos los estados. Selecciona el estado cuyo valor es D3..D0. Con D = 0 o D = 9, DIR decide si se entra en el estado con TC. Como VAL = 1, si D3 = 1 entonces D2 = D1 = 0 y basta con mirar D0.
+**Subárboles de carga T0 y T8**, comunes a todos los estados. Eligen el estado cuyo valor es D3..D0. Con D = 0 o D = 9, DIR decide si se entra en el estado con TC.
 
 ```mermaid
 flowchart TB
-    A(("A")) --> t3{D3}
-    t3 -->|1| t0a{D0}
-    t0a -->|0| L8["S8"]
-    t0a -->|1| tda{DIR}
-    tda -->|1| L9T["S9T"]
-    tda -->|0| L9["S9"]
-    t3 -->|0| t2{D2}
+    T0(("T0")) --> t2{D2}
     t2 -->|0| t1a{D1}
     t2 -->|1| t1b{D1}
     t1a -->|0| t0b{D0}
@@ -202,17 +232,16 @@ flowchart TB
     t0d -->|1| L5["S5"]
     t0e -->|0| L6["S6"]
     t0e -->|1| L7["S7"]
+    T8(("T8")) --> t0a{D0}
+    t0a -->|0| L8["S8"]
+    t0a -->|1| tda{DIR}
+    tda -->|1| L9T["S9T"]
+    tda -->|0| L9["S9"]
 ```
 
-Que caminos de estados distintos confluyan en el mismo árbol de decisiones no altera el comportamiento. Los bloques de decisión son funciones combinacionales sin tiempo (7.2.2): el siguiente estado sigue determinado por el estado actual y el camino recorrido en ese ciclo.
+Que caminos de estados distintos confluyan en los mismos subárboles no altera el comportamiento. Los bloques de decisión son funciones combinacionales sin tiempo (7.2.2): el siguiente estado sigue determinado por el estado actual y el camino recorrido en ese ciclo.
 
-**Cómo dibujarlo en Deeds-FsM:**
-
-1. Declara un modelo **Moore** (sin salidas condicionales). Declara las entradas LOAD, DIR, D3, D2, D1 y D0 y las salidas Q3, Q2, Q1, Q0 y TC.
-2. Dibuja los 12 estados y marca dentro de cada uno sus salidas activas. Escribe TC solo en S0T y S9T. Marca S3 como estado de reset.
-3. Debajo de cada estado coloca LOAD → VAL → DIR, según la plantilla.
-4. Dibuja el árbol de carga una sola vez y une a él las ramas VAL = 1. Si tu versión de Deeds-FsM no deja unir flechas de varios estados en un bloque de decisión, o no acepta una expresión como argumento, sustituye `VAL` por las decisiones simples `D3` → `D2` → `D1` (la carga es inválida si D3 = 1 y además D2 = 1 o D1 = 1) y repite el árbol bajo cada estado. El comportamiento es el mismo.
-5. Escribe los códigos de estado del apartado 2.
+**Cómo dibujarlo en Deeds-FsM:** el paso a paso completo está en [`Guia_montaje_Deeds.pdf`](../Guia_montaje_Deeds.pdf). Si Deeds marca "Error On Logic path" al unir varias flechas en el mismo bloque de decisión, copia los subárboles T0 y T8 debajo de cada estado; el comportamiento es el mismo.
 
 ---
 
@@ -258,42 +287,42 @@ LV = LOAD·VAL es la condición de carga válida. Cuando LV = 0 (LOAD = 0, o LOA
 |---|---|---|---|---|---|---|---|---|---|
 | S0T | 1 | 0 0 0 0 | 0 | 0 | 0 0 0 0 | 1 | S9 | 0 | 1 0 0 1 |
 | S0T | 1 | 0 0 0 0 | 0 | 1 | 0 0 0 0 | 1 | S1 | 0 | 0 0 0 1 |
-| S0T | 1 | 0 0 0 0 | 1 | - | 0 0 0 0 | 1 | A | tabla A | D3 D2 D1 D0 |
+| S0T | 1 | 0 0 0 0 | 1 | - | 0 0 0 0 | 1 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S0 | 0 | 0 0 0 0 | 0 | 0 | 0 0 0 0 | 0 | S9 | 0 | 1 0 0 1 |
 | S0 | 0 | 0 0 0 0 | 0 | 1 | 0 0 0 0 | 0 | S1 | 0 | 0 0 0 1 |
-| S0 | 0 | 0 0 0 0 | 1 | - | 0 0 0 0 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S0 | 0 | 0 0 0 0 | 1 | - | 0 0 0 0 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S1 | 0 | 0 0 0 1 | 0 | 0 | 0 0 0 1 | 0 | S0T | 1 | 0 0 0 0 |
 | S1 | 0 | 0 0 0 1 | 0 | 1 | 0 0 0 1 | 0 | S2 | 0 | 0 0 1 0 |
-| S1 | 0 | 0 0 0 1 | 1 | - | 0 0 0 1 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S1 | 0 | 0 0 0 1 | 1 | - | 0 0 0 1 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S2 | 0 | 0 0 1 0 | 0 | 0 | 0 0 1 0 | 0 | S1 | 0 | 0 0 0 1 |
 | S2 | 0 | 0 0 1 0 | 0 | 1 | 0 0 1 0 | 0 | S3 | 0 | 0 0 1 1 |
-| S2 | 0 | 0 0 1 0 | 1 | - | 0 0 1 0 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S2 | 0 | 0 0 1 0 | 1 | - | 0 0 1 0 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S3 | 0 | 0 0 1 1 | 0 | 0 | 0 0 1 1 | 0 | S2 | 0 | 0 0 1 0 |
 | S3 | 0 | 0 0 1 1 | 0 | 1 | 0 0 1 1 | 0 | S4 | 0 | 0 1 0 0 |
-| S3 | 0 | 0 0 1 1 | 1 | - | 0 0 1 1 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S3 | 0 | 0 0 1 1 | 1 | - | 0 0 1 1 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S4 | 0 | 0 1 0 0 | 0 | 0 | 0 1 0 0 | 0 | S3 | 0 | 0 0 1 1 |
 | S4 | 0 | 0 1 0 0 | 0 | 1 | 0 1 0 0 | 0 | S5 | 0 | 0 1 0 1 |
-| S4 | 0 | 0 1 0 0 | 1 | - | 0 1 0 0 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S4 | 0 | 0 1 0 0 | 1 | - | 0 1 0 0 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S5 | 0 | 0 1 0 1 | 0 | 0 | 0 1 0 1 | 0 | S4 | 0 | 0 1 0 0 |
 | S5 | 0 | 0 1 0 1 | 0 | 1 | 0 1 0 1 | 0 | S6 | 0 | 0 1 1 0 |
-| S5 | 0 | 0 1 0 1 | 1 | - | 0 1 0 1 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S5 | 0 | 0 1 0 1 | 1 | - | 0 1 0 1 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S6 | 0 | 0 1 1 0 | 0 | 0 | 0 1 1 0 | 0 | S5 | 0 | 0 1 0 1 |
 | S6 | 0 | 0 1 1 0 | 0 | 1 | 0 1 1 0 | 0 | S7 | 0 | 0 1 1 1 |
-| S6 | 0 | 0 1 1 0 | 1 | - | 0 1 1 0 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S6 | 0 | 0 1 1 0 | 1 | - | 0 1 1 0 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S7 | 0 | 0 1 1 1 | 0 | 0 | 0 1 1 1 | 0 | S6 | 0 | 0 1 1 0 |
 | S7 | 0 | 0 1 1 1 | 0 | 1 | 0 1 1 1 | 0 | S8 | 0 | 1 0 0 0 |
-| S7 | 0 | 0 1 1 1 | 1 | - | 0 1 1 1 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S7 | 0 | 0 1 1 1 | 1 | - | 0 1 1 1 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S8 | 0 | 1 0 0 0 | 0 | 0 | 1 0 0 0 | 0 | S7 | 0 | 0 1 1 1 |
 | S8 | 0 | 1 0 0 0 | 0 | 1 | 1 0 0 0 | 0 | S9T | 1 | 1 0 0 1 |
-| S8 | 0 | 1 0 0 0 | 1 | - | 1 0 0 0 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S8 | 0 | 1 0 0 0 | 1 | - | 1 0 0 0 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S9 | 0 | 1 0 0 1 | 0 | 0 | 1 0 0 1 | 0 | S8 | 0 | 1 0 0 0 |
 | S9 | 0 | 1 0 0 1 | 0 | 1 | 1 0 0 1 | 0 | S0 | 0 | 0 0 0 0 |
-| S9 | 0 | 1 0 0 1 | 1 | - | 1 0 0 1 | 0 | A | tabla A | D3 D2 D1 D0 |
+| S9 | 0 | 1 0 0 1 | 1 | - | 1 0 0 1 | 0 | T0/T8 | tabla A | D3 D2 D1 D0 |
 | S9T | 1 | 1 0 0 1 | 0 | 0 | 1 0 0 1 | 1 | S8 | 0 | 1 0 0 0 |
 | S9T | 1 | 1 0 0 1 | 0 | 1 | 1 0 0 1 | 1 | S0 | 0 | 0 0 0 0 |
-| S9T | 1 | 1 0 0 1 | 1 | - | 1 0 0 1 | 1 | A | tabla A | D3 D2 D1 D0 |
+| S9T | 1 | 1 0 0 1 | 1 | - | 1 0 0 1 | 1 | T0/T8 | tabla A | D3 D2 D1 D0 |
 
-**Tabla A (camino de carga, LV = 1).** El siguiente estado no depende del estado actual:
+**Tabla A (camino de carga, LV = 1: subárboles T0 y T8).** El siguiente estado no depende del estado actual:
 
 | D3 D2 D1 D0 | DIR | Sig. | iX4 | iX3 iX2 iX1 iX0 |
 |---|---|---|---|---|
@@ -302,7 +331,7 @@ LV = LOAD·VAL es la condición de carga válida. Cuando LV = 0 (LOAD = 0, o LOA
 | 0 0 0 1 … 1 0 0 0 | - | S1 … S8 | 0 | D3 D2 D1 D0 |
 | 1 0 0 1 | 0 | S9 | 0 | 1 0 0 1 |
 | 1 0 0 1 | 1 | S9T | 1 | 1 0 0 1 |
-| 1 0 1 x, 1 1 x x | - | (LV = 0: se cuenta) | | |
+| 1 0 1 x, 1 1 x x | - | (dato no BCD: se cuenta) | | |
 
 Observaciones que simplifican la síntesis:
 

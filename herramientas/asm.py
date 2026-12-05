@@ -113,89 +113,50 @@ def asm_contador2():
 
     W = 3.7
     X = {s: i * W for i, s in enumerate(order)}
-    fig, ax = new_fig(len(order) * W + 1, 11)
+    fig, ax = new_fig(len(order) * W + 1, 12.5)
     rt = Router()
     for s in order:
         x = X[s]
         code = f"{tcb[s]} {val[s]:04b}"
         _, bot = state_box(ax, x, 0, s, outs(s), code, reset=(s == 'S3'), w=2.0)
-        ld = decision(ax, x, -1.9, 'LOAD', hw=0.78)
+        ld = decision(ax, x, -1.75, 'LOAD', hw=0.75, hh=0.42)
         wire(ax, [bot, ld['top']], arrow=True)
-        vl = decision(ax, x, -3.35, 'VAL', hw=0.7, hh=0.45)
-        wire(ax, [ld['bottom'], vl['top']], arrow=True)
         exit_label(ax, ld['bottom'], '1', 'bottom')
         exit_label(ax, ld['left'], '0', 'left')
-        exit_label(ax, vl['bottom'], '0', 'bottom')
-        exit_label(ax, vl['right'], '1', 'right')
-        connector(ax, x + 1.2, -3.35, 'A', r=0.22)
-        wire(ax, [vl['right'], (x + 0.98, -3.35)], arrow=True)
-        dr = decision(ax, x, -5.0, 'DIR', hw=0.7, hh=0.45)
-        # LOAD = 0 y VAL = 0 confluyen en la decisión DIR
-        wire(ax, [ld['left'], (x - 1.05, -1.9), (x - 1.05, -4.2), (x, -4.2)])
-        dot(ax, x, -4.2)
-        wire(ax, [vl['bottom'], (x, -4.2), dr['top']], arrow=True)
+        d3 = decision(ax, x, -3.0, 'D3', hw=0.62, hh=0.4)
+        wire(ax, [ld['bottom'], d3['top']], arrow=True)
+        exit_label(ax, d3['right'], '0', 'right')
+        exit_label(ax, d3['bottom'], '1', 'bottom')
+        connector(ax, x + 1.05, -3.0, 'T0', r=0.22, size=5.5)
+        wire(ax, [d3['right'], (x + 0.83, -3.0)], arrow=True)
+        d2 = decision(ax, x, -4.2, 'D2', hw=0.62, hh=0.4)
+        wire(ax, [d3['bottom'], d2['top']], arrow=True)
+        exit_label(ax, d2['bottom'], '0', 'bottom')
+        exit_label(ax, d2['left'], '1', 'left')
+        d1 = decision(ax, x, -5.4, 'D1', hw=0.62, hh=0.4)
+        wire(ax, [d2['bottom'], d1['top']], arrow=True)
+        exit_label(ax, d1['right'], '0', 'right')
+        exit_label(ax, d1['left'], '1', 'left')
+        connector(ax, x + 1.05, -5.4, 'T8', r=0.22, size=5.5)
+        wire(ax, [d1['right'], (x + 0.83, -5.4)], arrow=True)
+        # LOAD = 0 y dato no BCD (D3 = 1 con D2 = 1 o D1 = 1) confluyen en la decisión DIR
+        xl, yj = x - 1.05, -6.15
+        wire(ax, [ld['left'], (xl, -1.75), (xl, yj), (x, yj)])
+        wire(ax, [d2['left'], (xl, -4.2)]); dot(ax, xl, -4.2)
+        wire(ax, [d1['left'], (xl, -5.4)]); dot(ax, xl, -5.4)
+        dr = decision(ax, x, -6.85, 'DIR', hw=0.62, hh=0.4)
+        wire(ax, [(x, yj), dr['top']], arrow=True)
         exit_label(ax, dr['left'], '0', 'left')
         exit_label(ax, dr['right'], '1', 'right')
         rt.add(dr['right'], x + 1.5, X[nxt(s, 1)])
         rt.add(dr['left'], x - 1.5, X[nxt(s, 0)])
     rt.draw(ax)
-    label(ax, -1.9, -6.0, 'Modelo de Moore · VAL = D̄3 + D̄2·D̄1 (dato BCD válido) · '
-          'A = árbol de carga (figura inferior) · ◆ = estado de reset', size=6.5, ha='left')
-    finish(fig, ax, -2.1, X['S9'] + 2.1, -6.4, rt.top + 0.4, os.path.join(OUT, 'c2_asm'))
-
-
-def arbol_carga():
-    """Árbol de decisión del conector A: elige el estado cuyo valor es D3..D0."""
-    fig, ax = new_fig(17, 9)
-
-    def st(x, y, s):  # destino: rectángulo de estado reducido
-        ax.add_patch(Rectangle((x - 0.45, y - 0.5), 0.9, 0.5, fc='white', ec=CODE, lw=1.0, zorder=4))
-        label(ax, x, y - 0.25, s, size=6.5, color=CODE)
-
-    def link(p, q, lab, side):
-        if side == 'bottom':
-            wire(ax, [p, q], arrow=True)
-        else:
-            wire(ax, [p, (q[0], p[1]), q], arrow=True)
-        exit_label(ax, p, lab, side)
-
-    connector(ax, 9.0, 8.3, 'A')
-    d3 = decision(ax, 9.0, 7.2, 'D3')
-    wire(ax, [(9.0, 8.06), d3['top']], arrow=True)
-    # rama D3 = 1 (solo 8 o 9 válidos)
-    d0a = decision(ax, 13.6, 5.8, 'D0')
-    link(d3['right'], d0a['top'], '1', 'right')
-    link(d0a['left'], (12.2, 4.6), '0', 'left'); st(12.2, 4.6, 'S8')
-    dra = decision(ax, 15.2, 4.4, 'DIR')
-    link(d0a['right'], dra['top'], '1', 'right')
-    link(dra['left'], (14.2, 3.2), '0', 'left'); st(14.2, 3.2, 'S9')
-    link(dra['right'], (16.2, 3.2), '1', 'right'); st(16.2, 3.2, 'S9T')
-    # rama D3 = 0
-    d2 = decision(ax, 5.2, 5.8, 'D2')
-    link(d3['left'], d2['top'], '0', 'left')
-    d1a = decision(ax, 2.4, 4.4, 'D1')
-    d1b = decision(ax, 8.0, 4.4, 'D1')
-    link(d2['left'], d1a['top'], '0', 'left')
-    link(d2['right'], d1b['top'], '1', 'right')
-    leaves = [(d1a, 'left', '0', 1.0, ('S0T/S0', 'S1')), (d1a, 'right', '1', 3.8, ('S2', 'S3')),
-              (d1b, 'left', '0', 6.6, ('S4', 'S5')), (d1b, 'right', '1', 9.4, ('S6', 'S7'))]
-    for dd, side, lab, xx, (a, b) in leaves:
-        z = decision(ax, xx, 3.0, 'D0', hw=0.6, hh=0.4)
-        link(dd[side], z['top'], lab, side)
-        if a == 'S0T/S0':
-            dz = decision(ax, 0.2, 1.3, 'DIR', hw=0.6, hh=0.4)
-            link(z['left'], dz['top'], '0', 'left')
-            link(dz['left'], (-0.6, 0.3), '0', 'left'); st(-0.6, 0.3, 'S0T')
-            link(dz['right'], (1.0, 0.3), '1', 'right'); st(1.0, 0.3, 'S0')
-        else:
-            link(z['left'], (xx - 0.7, 1.9), '0', 'left'); st(xx - 0.7, 1.9, a)
-        link(z['right'], (xx + 0.7, 1.9), '1', 'right'); st(xx + 0.7, 1.9, b)
-    label(ax, 11.6, 1.1, 'Con VAL = 1 y D3 = 1 el dato solo puede ser\n1000 (8) o 1001 (9): basta mirar D0.\n'
-          'Con D = 0 o D = 9, DIR decide si se entra\nen el estado con TC (S0T, S9T).', size=6.5, ha='left')
-    finish(fig, ax, -1.4, 17.2, -0.5, 8.7, os.path.join(OUT, 'c2_arbol_carga'))
+    label(ax, -1.9, -7.75, 'Modelo de Moore · decisiones de una sola entrada (Deeds-FsM) · D3 = 1 con D2 = 1 o '
+          'D1 = 1: dato no BCD, se cuenta · T0, T8 = subárboles de carga (figura inferior) · ◆ = estado de reset',
+          size=6.5, ha='left')
+    finish(fig, ax, -2.1, X['S9'] + 2.1, -8.1, rt.top + 0.4, os.path.join(OUT, 'c2_asm'))
 
 
 if __name__ == '__main__':
     asm_contador1()
     asm_contador2()
-    arbol_carga()

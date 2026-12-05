@@ -193,7 +193,7 @@ def tabla_c2():
             if nt:
                 hl.append(len(rows))
             rows.append([s, t, b(v), 0, d, b(v), t, nn, nt, b(n)])
-        rows.append([s, t, b(v), 1, '-', b(v), t, 'A', 'tabla A', 'D3 D2 D1 D0'])
+        rows.append([s, t, b(v), 1, '-', b(v), t, 'T0/T8', 'tabla A', 'D3 D2 D1 D0'])
     return TBL(rows, [1.4 * cm, 0.8 * cm, 2.2 * cm, 0.8 * cm, 0.9 * cm, 2.0 * cm, 0.8 * cm, 1.2 * cm, 1.4 * cm,
                       2.6 * cm], hl_rows=hl)
 
@@ -398,28 +398,34 @@ def build():
                    'permanece en S9T o S0T y cambia solo después del flanco de reloj, sin pulsos espurios por cambios '
                    'de DIR, como corresponde a una salida de Moore (7.5.5).'))
     story.append(P('2.3 Diagrama ASM', 'h2'))
-    story.append(P('Cada estado tiene la misma estructura: primero la decisión LOAD; si LOAD = 1, el bloque '
-                   'VAL comprueba que el dato es BCD. Su argumento es una función booleana de las entradas, algo que el '
-                   'libro admite en los bloques de decisión (7.2.2):'))
-    story += EQ(['VAL = ~D3 + ~D2·~D1        (VAL = 0 exactamente para D = 1010 … 1111)'])
-    story.append(P('Si la carga es válida, el camino va al conector A, un árbol de decisiones común a todos los estados '
-                   'que elige el estado cuyo valor es D3..D0. Si no, se sigue a la decisión DIR del conteo normal. '
-                   'Que caminos de estados distintos confluyan en el mismo árbol no altera el comportamiento: los '
-                   'bloques de decisión son funciones combinacionales sin tiempo, y el siguiente estado sigue '
-                   'determinado por el estado actual y el camino recorrido en ese ciclo.'))
+    story.append(P('Los bloques de decisión de Deeds-FsM evalúan <b>una sola entrada</b>, así que el ASM se dibuja '
+                   'solo con decisiones simples. Cada estado tiene la misma estructura:'))
+    story += LI(['<b>LOAD</b>: con LOAD = 0 se va directamente a la decisión DIR del conteo normal.',
+                 'Con LOAD = 1, las decisiones <b>D3, D2 y D1</b> comprueban que el dato es BCD. Un dato 1010 a 1111 '
+                 'tiene D3 = 1 y además D2 = 1 o D1 = 1. Esos caminos se unen con LOAD = 0 en la decisión DIR, porque '
+                 'la carga se ignora y se cuenta.',
+                 'Con D3 = 0 el dato es 0 a 7 y el camino sigue en el subárbol común <b>T0</b>. Con D3 = 1, D2 = 0 y '
+                 'D1 = 0 el dato es 8 o 9 y sigue en el subárbol común <b>T8</b>. Los dos eligen el estado cuyo valor es '
+                 'D3..D0; para 0 y 9, DIR decide si se entra en el estado con TC (S0T, S9T).',
+                 '<b>DIR</b>: 1 lleva al estado siguiente (cuenta arriba) y 0 al anterior (cuenta abajo).'])
+    story.append(P('Estas decisiones equivalen a la condición de dato válido VAL = ~D3 + ~D2·~D1, que es la que se '
+                   'usa después en la ICN (2.6). Que caminos de estados distintos confluyan en los mismos subárboles '
+                   'T0 y T8 no altera el comportamiento: los bloques de decisión son funciones combinacionales sin '
+                   'tiempo (7.2.2), y el siguiente estado sigue determinado por el estado actual y el camino recorrido '
+                   'en ese ciclo.'))
 
     full_page_figure(story, 'A3L', 'c2_asm', 'Diagrama ASM del contador 2',
                      'Diagrama ASM del contador 2 (modelo de Moore). TC está dentro de los estados S0T y S9T. '
-                     'Los caminos VAL = 1 continúan en el conector A (árbol de carga, figura inferior). ◆ marca el '
+                     'Los conectores T0 y T8 continúan en los subárboles de carga (figura inferior). ◆ marca el '
                      'estado de reset S3.',
                      notes=['Para dibujarlo en Deeds-FsM: modelo Moore; entradas LOAD, DIR, D3, D2, D1, D0; salidas '
-                            'Q3..Q0 y TC. Si tu versión no admite una expresión como argumento de decisión o no deja '
-                            'unir flechas de varios estados en un bloque, sustituye VAL por las decisiones simples '
-                            'D3 → D2 → D1 (la carga es inválida si D3 = 1 y además D2 = 1 o D1 = 1) y repite el árbol '
-                            'de carga bajo cada estado. El comportamiento es el mismo.'],
-                     maxh=11 * cm,
-                     extra=[('c2_arbol_carga', 10.5 * cm, 'Árbol de carga (conector A): selecciona el estado '
-                             'destino según D3..D0 y, para 0 y 9, según DIR.')])
+                            'Q3..Q0 y TC. Dibuja T0 y T8 una vez y une a ellos las ramas de cada estado. Si Deeds marca '
+                            '"Error On Logic path" al unir varias flechas en el mismo bloque, copia los subárboles '
+                            'debajo de cada estado; el comportamiento es el mismo. El paso a paso está en '
+                            '<i>Guia_montaje_Deeds.pdf</i>.'],
+                     maxh=12 * cm,
+                     extra=[('g2_subarboles', 9.5 * cm, 'Subárboles de carga T0 (dato 0 a 7) y T8 (dato 8 o 9): '
+                             'seleccionan el estado destino según D3..D0 y, para 0 y 9, según DIR.')])
 
     story.append(P('2.4 Codificación de estados y registro de estados', 'h2'))
     story.append(P('El mínimo para 12 estados es q = 4, pero entonces S0T y S9T tendrían que usar códigos 1010 a '
@@ -445,16 +451,16 @@ def build():
 
     story.append(PageBreak())
     story.append(P('2.5 Tabla de estados', 'h2'))
-    story.append(P('LV = LOAD·VAL es la condición de carga válida. Si LV = 0 (LOAD = 0, o LOAD = 1 con dato no BCD) '
+    story.append(P('LV = LOAD·VAL es la condición de carga válida (en el ASM, LOAD = 1 y un dato que pasa las decisiones D3, D2, D1 hacia T0 o T8). Si LV = 0 (LOAD = 0, o LOAD = 1 con dato no BCD) '
                    'se cuenta según DIR. Las filas resaltadas son las que llevan a un estado con TC.'))
     story.append(tabla_c2())
     story.append(Spacer(1, 0.3 * cm))
-    story.append(P('<b>Tabla A</b> (camino de carga, LV = 1). El estado siguiente no depende del estado actual:'))
+    story.append(P('<b>Tabla A</b> (camino de carga, LV = 1: subárboles T0 y T8). El estado siguiente no depende del estado actual:'))
     story.append(TBL([['D3 D2 D1 D0', 'DIR', 'Estado sig.', 'iX4', 'iX3 iX2 iX1 iX0'],
                       ['0 0 0 0', '0', 'S0T', '1', '0 0 0 0'], ['0 0 0 0', '1', 'S0', '0', '0 0 0 0'],
                       ['0 0 0 1 … 1 0 0 0', '-', 'S1 … S8', '0', 'D3 D2 D1 D0'],
                       ['1 0 0 1', '0', 'S9', '0', '1 0 0 1'], ['1 0 0 1', '1', 'S9T', '1', '1 0 0 1'],
-                      ['1 0 1 x, 1 1 x x', '-', '(VAL = 0: se cuenta)', '', '']],
+                      ['1 0 1 x, 1 1 x x', '-', '(dato no BCD: se cuenta)', '', '']],
                      [3.4 * cm, 1.2 * cm, 3.2 * cm, 1.2 * cm, 3.2 * cm], hl_rows=(1, 5)))
     story.append(P('Observaciones que simplifican la síntesis: las filas de S0T y S0 (y las de S9T y S9) solo difieren '
                    'en X4 y tienen el mismo estado siguiente, así que <b>iX3..iX0 no dependen de X4</b>. Además, iX4 = 1 '
@@ -491,8 +497,8 @@ def build():
                      'Un punto indica conexión; los cruces sin punto no están conectados.',
                      notes=['Componentes: 5 × Flip-flop D (Pet); 3 × NOT (DIR, LV, RST); 25 × AND (red de conteo 14, '
                             'selección 8, LV 1, iX4 2); 1 × NAND; 1 × NOR de 4 entradas; OR: 1 de 4, 2 de 5 y 6 de 2 '
-                            'entradas. El término ~DIR·X3·~X0 es común a C2 y C1: en el esquema se repite para mayor '
-                            'claridad y en Deeds puede compartirse. Si tu biblioteca no tiene puertas de 5 entradas, '
+                            'entradas. El término ~DIR·X3·~X0 es común a C2 y C1: en el esquema se dibuja dos veces por '
+                            'claridad; la guía de montaje lo comparte (puerta A8), con lo que quedan 24 AND. Si tu biblioteca no tiene puertas de 5 entradas, '
                             'encadena una de 4 y una de 2. Las selecciones también pueden hacerse con 4 × '
                             '"Multiplexer 2->1" con selector LV.'])
 

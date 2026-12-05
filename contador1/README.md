@@ -305,7 +305,7 @@ Señales auxiliares: `nEN = NOT EN`, `nDIR = NOT DIR`. Las negadas `nX2`, `nX1` 
 | ICN iX1 | AND2, AND3 ×2, AND4, OR4 | B1 = X1·nEN; B2 = EN·DIR·nX2; B3 = X1·nDIR·nX0; B4 = EN·X2·nX1·nX0; iX1 = B1+…+B4 |
 | ICN iX0 | AND2, AND3 ×2, AND4, OR4 | C1 = X0·nEN; C2 = DIR·X2·X0; C3 = EN·DIR·nX1; C4 = EN·nDIR·X1·nX2; iX0 = C1+…+C4 |
 | OCN Q2 | conexión | Q2 = X2 |
-| OCN Q1 | OR2 | Q1 = X1 + A1 (reutiliza A1 = X2·X0) |
+| OCN Q1 | AND2, OR2 | Q1 = X1 + (X2·X0) |
 | OCN Q0 | AND2, OR2 | Q0 = X0 + (nX2·nX1) |
 | OCN TC | AND3 ×3, OR2 | T1 = DIR·X2·X1; T2 = nDIR·nX2·nX1; TC = EN·X0·(T1+T2) |
 | Salidas | Output (LED) ×4 | Q2, Q1, Q0, TC |
